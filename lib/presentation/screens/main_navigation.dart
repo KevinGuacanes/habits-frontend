@@ -4,6 +4,7 @@ import '../../core/services/token_service.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'admin_dashboard_screen.dart';
+import 'admin_users_screen.dart';
 
 /// Barra de navegación inferior que cambia tabs según rol.
 class MainNavigation extends StatefulWidget {
@@ -28,11 +29,13 @@ class _MainNavigationState extends State<MainNavigation> {
     if (_isAdmin) {
       _pages = const [
         AdminDashboardScreen(),
+        AdminUsersScreen(),
         HomeScreen(),
         ProfileScreen(),
       ];
       _items = const [
         BottomNavigationBarItem(icon: Icon(Icons.dashboard_rounded), label: 'Dashboard'),
+        BottomNavigationBarItem(icon: Icon(Icons.people_alt_rounded), label: 'Usuarios'),
         BottomNavigationBarItem(icon: Icon(Icons.bolt_rounded), label: 'Hábitos'),
         BottomNavigationBarItem(icon: Icon(Icons.person_rounded), label: 'Perfil'),
       ];

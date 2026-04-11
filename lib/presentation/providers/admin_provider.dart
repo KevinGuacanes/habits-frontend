@@ -33,10 +33,10 @@ class AdminProvider extends ChangeNotifier {
     }
   }
 
-  List<User> get top3Users {
+  List<User> get top5Users {
     final sorted = List<User>.from(_allUsers)
       ..sort((a, b) => b.totalHabits.compareTo(a.totalHabits));
-    return sorted.take(3).toList();
+    return sorted.take(5).toList();
   }
 
   int get totalHabits =>

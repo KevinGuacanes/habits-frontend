@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../config/theme.dart';
 import '../providers/auth_provider.dart';
+import '../providers/theme_provider.dart';
 
 /// Pantalla de inicio de sesión con animaciones.
 class LoginScreen extends StatefulWidget {
@@ -127,7 +128,17 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>();
     return Scaffold(
+      appBar: AppBar(
+        actions: [
+          IconButton(
+            icon: Icon(theme.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+            color: theme.isDark ? AppTheme.warning : AppTheme.primaryLight,
+            onPressed: () => theme.toggle(),
+          ),
+        ],
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -146,7 +157,7 @@ class _LoginScreenState extends State<LoginScreen>
                         BoxShadow(color: AppTheme.primary.withAlpha(60), blurRadius: 28, offset: const Offset(0, 8)),
                       ],
                     ),
-                    child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 44),
+                    child: const Icon(Icons.checklist_rounded, color: Colors.white, size: 44),
                   )),
                   const SizedBox(height: 28),
                   _a(1, Column(children: [

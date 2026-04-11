@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../config/theme.dart';
 import '../providers/auth_provider.dart';
+import '../providers/theme_provider.dart';
 
 /// Pantalla de registro con animaciones y validación.
 class RegisterScreen extends StatefulWidget {
@@ -95,8 +96,18 @@ class _RegisterScreenState extends State<RegisterScreen>
 
   @override
   Widget build(BuildContext context) {
+    final theme = context.watch<ThemeProvider>();
     return Scaffold(
-      appBar: AppBar(title: const Text('Crear Cuenta')),
+      appBar: AppBar(
+        title: const Text('Crear Cuenta'),
+        actions: [
+          IconButton(
+            icon: Icon(theme.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
+            color: theme.isDark ? AppTheme.warning : AppTheme.primaryLight,
+            onPressed: () => theme.toggle(),
+          ),
+        ],
+      ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 10),
         child: Form(
@@ -108,10 +119,10 @@ class _RegisterScreenState extends State<RegisterScreen>
                 Container(
                   width: 68, height: 68,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(colors: AppTheme.accentGradient),
+                    gradient: const LinearGradient(colors: AppTheme.primaryGradient),
                     borderRadius: BorderRadius.circular(20),
                   ),
-                  child: const Icon(Icons.person_add_alt_1_rounded, color: Colors.white, size: 32),
+                  child: const Icon(Icons.checklist_rounded, color: Colors.white, size: 32),
                 ),
                 const SizedBox(height: 10),
                 Text('Completa tus datos', style: TextStyle(color: AppTheme.textSec(context), fontSize: 13)),
@@ -157,11 +168,14 @@ class _RegisterScreenState extends State<RegisterScreen>
                 Text('Género', style: TextStyle(color: AppTheme.textPrimary(context), fontSize: 13, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 10),
                 Row(children: [
-                  _GenderChip(label: 'Masculino', icon: Icons.male_rounded, selected: _gender == 1, onTap: () => setState(() => _gender = 1)),
+                  _GenderChip(label: 'Masculino', icon: Icons.male_rounded, selected: _gender == 1, 
+                    activeGradient: AppTheme.primaryGradient, onTap: () => setState(() => _gender = 1)),
                   const SizedBox(width: 8),
-                  _GenderChip(label: 'Femenino', icon: Icons.female_rounded, selected: _gender == 2, onTap: () => setState(() => _gender = 2)),
+                  _GenderChip(label: 'Femenino', icon: Icons.female_rounded, selected: _gender == 2, 
+                    activeGradient: const [Colors.pinkAccent, Colors.pink], onTap: () => setState(() => _gender = 2)),
                   const SizedBox(width: 8),
-                  _GenderChip(label: 'Otro', icon: Icons.transgender_rounded, selected: _gender == 3, onTap: () => setState(() => _gender = 3)),
+                  _GenderChip(label: 'Otro', icon: Icons.transgender_rounded, selected: _gender == 3, 
+                    activeGradient: AppTheme.goldGradient, onTap: () => setState(() => _gender = 3)),
                 ]),
               ])),
               const SizedBox(height: 16),
@@ -188,8 +202,9 @@ class _RegisterScreenState extends State<RegisterScreen>
                   width: double.infinity, height: 54,
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(colors: AppTheme.accentGradient),
+                      gradient: const LinearGradient(colors: AppTheme.primaryGradient),
                       borderRadius: BorderRadius.circular(14),
+                      boxShadow: [BoxShadow(color: AppTheme.primary.withAlpha(50), blurRadius: 16, offset: const Offset(0, 6))],
                     ),
                     child: ElevatedButton(
                       onPressed: auth.isLoading ? null : _submit,
@@ -224,8 +239,9 @@ class _GenderChip extends StatelessWidget {
   final String label;
   final IconData icon;
   final bool selected;
+  final List<Color> activeGradient;
   final VoidCallback onTap;
-  const _GenderChip({required this.label, required this.icon, required this.selected, required this.onTap});
+  const _GenderChip({required this.label, required this.icon, required this.selected, required this.activeGradient, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -236,7 +252,7 @@ class _GenderChip extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            gradient: selected ? const LinearGradient(colors: AppTheme.primaryGradient) : null,
+            gradient: selected ? LinearGradient(colors: activeGradient) : null,
             color: selected ? null : AppTheme.cardBg(context),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(color: selected ? Colors.transparent : AppTheme.border(context)),

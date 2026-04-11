@@ -4,8 +4,6 @@ import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../domain/entities/user.dart';
 import '../providers/admin_provider.dart';
-import '../providers/theme_provider.dart';
-
 /// Pantalla de dashboard de administrador con top 3, lista y filtros.
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -76,13 +74,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                   const SizedBox(height: 20),
                   _anim(0, _buildSummaryCards(admin)),
                   const SizedBox(height: 24),
-                  _anim(1, _buildTop3(admin.top3Users)),
-                  const SizedBox(height: 24),
-                  _anim(2, _buildFilterChips(admin)),
-                  const SizedBox(height: 12),
-                  ...admin.users.asMap().entries.map(
-                    (e) => _anim(3 + e.key, _buildUserTile(context, admin, e.value)),
-                  ),
+                  _anim(1, _buildTop5(admin.top5Users)),
                   const SizedBox(height: 80),
                 ],
               ),
@@ -146,12 +138,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     );
   }
 
-  Widget _buildTop3(List<User> top3) {
-    final medals = ['🥇', '🥈', '🥉'];
-    final gradients = [AppTheme.goldGradient, AppTheme.primaryGradient, AppTheme.accentGradient];
-
+  Widget _buildTop5(List<User> top5) {
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: AppTheme.cardBg(context),
         borderRadius: BorderRadius.circular(16),
@@ -162,10 +151,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
         children: [
           Row(
             children: [
-              const Text('🏆', style: TextStyle(fontSize: 20)),
-              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.primary.withAlpha(20),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.leaderboard_rounded, color: AppTheme.primary, size: 20),
+              ),
+              const SizedBox(width: 12),
               Text(
-                'Top 3 Usuarios',
+                'Top 5 Usuarios',
                 style: TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
@@ -174,17 +170,30 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               ),
             ],
           ),
-          const SizedBox(height: 16),
-          if (top3.isEmpty)
-            Text('Sin datos', style: TextStyle(color: AppTheme.textSec(context))),
-          ...top3.asMap().entries.map((e) {
+          const SizedBox(height: 20),
+          if (top5.isEmpty)
+            Center(child: Text('Sin información suficiente', style: TextStyle(color: AppTheme.textSec(context)))),
+          ...top5.asMap().entries.map((e) {
             final u = e.value;
+            final isFirst = e.key == 0;
+            final rankColor = isFirst ? AppTheme.warning : AppTheme.primary;
             return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
+              padding: const EdgeInsets.only(bottom: 16),
               child: Row(
                 children: [
-                  Text(medals[e.key], style: const TextStyle(fontSize: 22)),
-                  const SizedBox(width: 12),
+                  Container(
+                    width: 28, height: 28,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: rankColor.withAlpha(isFirst ? 30 : 15),
+                      border: isFirst ? Border.all(color: rankColor.withAlpha(60)) : null,
+                    ),
+                    child: Text('${e.key + 1}', style: TextStyle(
+                      fontWeight: FontWeight.w800, color: rankColor, fontSize: 13,
+                    )),
+                  ),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -207,18 +216,25 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                     ),
                   ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(colors: gradients[e.key]),
+                      color: AppTheme.cardBgE(context),
                       borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.border(context)),
                     ),
-                    child: Text(
-                      '${u.totalHabits} hábitos',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
+                    child: Row(
+                      children: [
+                        const Icon(Icons.bolt_rounded, size: 14, color: AppTheme.warning),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${u.totalHabits}',
+                          style: TextStyle(
+                            color: AppTheme.textPrimary(context),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
@@ -229,137 +245,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       ),
     );
   }
-
-  Widget _buildFilterChips(AdminProvider admin) {
-    return Row(
-      children: [
-        Text('Usuarios', style: TextStyle(
-          fontSize: 16, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context),
-        )),
-        const Spacer(),
-        _MiniChip(
-          label: 'Todos',
-          isSelected: admin.statusFilter == 'all',
-          onTap: () => admin.setStatusFilter('all'),
-        ),
-        const SizedBox(width: 6),
-        _MiniChip(
-          label: 'Activos',
-          isSelected: admin.statusFilter == 'active',
-          color: AppTheme.success,
-          onTap: () => admin.setStatusFilter('active'),
-        ),
-        const SizedBox(width: 6),
-        _MiniChip(
-          label: 'Bloqueados',
-          isSelected: admin.statusFilter == 'blocked',
-          color: AppTheme.error,
-          onTap: () => admin.setStatusFilter('blocked'),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildUserTile(BuildContext context, AdminProvider admin, User user) {
-    return Dismissible(
-      key: ValueKey('user_${user.id}'),
-      direction: DismissDirection.endToStart,
-      confirmDismiss: (_) async {
-        final msg = await admin.toggleUserStatus(user.id);
-        if (mounted && msg != null) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(msg), backgroundColor: AppTheme.primary),
-          );
-        }
-        return false; // Don't remove the item
-      },
-      background: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: BoxDecoration(
-          color: user.isActive ? AppTheme.error.withAlpha(40) : AppTheme.success.withAlpha(40),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
-        child: Icon(
-          user.isActive ? Icons.block_rounded : Icons.check_circle_rounded,
-          color: user.isActive ? AppTheme.error : AppTheme.success,
-          size: 28,
-        ),
-      ),
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppTheme.cardBg(context),
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(
-            color: user.isActive
-                ? AppTheme.border(context)
-                : AppTheme.error.withAlpha(40),
-          ),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: (user.isAdminRole ? AppTheme.warning : AppTheme.primary).withAlpha(30),
-              child: Text(
-                user.firstName.isNotEmpty ? user.firstName[0].toUpperCase() : '?',
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  color: user.isAdminRole ? AppTheme.warning : AppTheme.primary,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    user.displayName,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.textPrimary(context),
-                    ),
-                  ),
-                  Text(
-                    '@${user.username} · ${user.role} · ${user.totalHabits} hábitos',
-                    style: TextStyle(fontSize: 12, color: AppTheme.textSec(context)),
-                  ),
-                ],
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-              decoration: BoxDecoration(
-                color: (user.isActive ? AppTheme.success : AppTheme.error).withAlpha(20),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                user.isActive ? 'Activo' : 'Bloqueado',
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: user.isActive ? AppTheme.success : AppTheme.error,
-                ),
-              ),
-            ),
-            const SizedBox(width: 4),
-            Icon(Icons.chevron_left_rounded, color: AppTheme.textMut(context), size: 18),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 // ═══════════════════════════════════════════
 //  WIDGETS AUXILIARES
 // ═══════════════════════════════════════════
-
-
 
 class _SummaryCard extends StatelessWidget {
   final IconData icon;
@@ -381,72 +271,41 @@ class _SummaryCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [gradient[0].withAlpha(20), gradient[1].withAlpha(10)],
-        ),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: gradient[0].withAlpha(40)),
+        color: AppTheme.cardBg(context),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppTheme.border(context)),
+        boxShadow: [
+          BoxShadow(
+            color: gradient[0].withAlpha(15),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          )
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: gradient[0], size: 28),
-          const SizedBox(height: 10),
-          Text(value,
-              style: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-                color: AppTheme.textPrimary(context),
-              )),
-          Text(label,
-              style: TextStyle(color: AppTheme.textSec(context), fontSize: 13)),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(colors: gradient),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, color: Colors.white, size: 20),
+          ),
+          const SizedBox(height: 12),
+          Text(label, style: TextStyle(color: AppTheme.textSec(context), fontSize: 12)),
           const SizedBox(height: 4),
-          Text(sub,
-              style: TextStyle(color: AppTheme.textMut(context), fontSize: 11)),
+          Text(
+            value,
+            style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context)),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            sub,
+            style: TextStyle(fontSize: 11, color: AppTheme.textMut(context), fontWeight: FontWeight.w500),
+          ),
         ],
-      ),
-    );
-  }
-}
-
-class _MiniChip extends StatelessWidget {
-  final String label;
-  final bool isSelected;
-  final Color? color;
-  final VoidCallback onTap;
-
-  const _MiniChip({
-    required this.label,
-    required this.isSelected,
-    this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final c = color ?? AppTheme.primary;
-    return GestureDetector(
-      onTap: onTap,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-        decoration: BoxDecoration(
-          color: isSelected ? c.withAlpha(25) : AppTheme.cardBg(context),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: isSelected ? c.withAlpha(80) : AppTheme.border(context),
-          ),
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-            color: isSelected ? c : AppTheme.textSec(context),
-          ),
-        ),
       ),
     );
   }
