@@ -80,6 +80,25 @@ class HabitRemoteDataSource {
     }
   }
 
+  /// PUT /api/Habits/{id} — Actualizar hábito.
+  Future<HabitModel> updateHabit(int id, Map<String, dynamic> data) async {
+    final response = await client.put(
+      Uri.parse(ApiConstants.habitUpdateUrl(id)),
+      headers: _headers,
+      body: jsonEncode(data),
+    );
+
+    if (response.statusCode == 200) {
+      final json = jsonDecode(response.body) as Map<String, dynamic>;
+      return HabitModel.fromJson(json['habit'] as Map<String, dynamic>);
+    } else {
+      throw ServerException(
+        'Error al actualizar hábito',
+        statusCode: response.statusCode,
+      );
+    }
+  }
+
   /// DELETE /api/Habits/{id} — Borrado lógico.
   Future<void> deleteHabit(int id) async {
     final response = await client.delete(

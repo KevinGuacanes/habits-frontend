@@ -94,8 +94,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                   _anim(1, _buildInfoCard(context, p)),
                   const SizedBox(height: 16),
                   _anim(2, _buildPasswordSection(context, prof)),
+                  const SizedBox(height: 16),
+                  _anim(3, _buildSettingsSection(context)),
                   const SizedBox(height: 24),
-                  _anim(3, _buildLogoutButton(context)),
+                  _anim(4, _buildLogoutButton(context)),
                   const SizedBox(height: 80),
                 ],
               ),
@@ -107,7 +109,6 @@ class _ProfileScreenState extends State<ProfileScreen>
   }
 
   Widget _buildHeader(BuildContext context) {
-    final theme = context.watch<ThemeProvider>();
     return Row(
       children: [
         Expanded(
@@ -118,24 +119,6 @@ class _ProfileScreenState extends State<ProfileScreen>
               fontWeight: FontWeight.w800,
               color: AppTheme.textPrimary(context),
               letterSpacing: -0.5,
-            ),
-          ),
-        ),
-        GestureDetector(
-          onTap: () => theme.toggle(),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 300),
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: AppTheme.cardBg(context),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppTheme.border(context)),
-            ),
-            child: Icon(
-              theme.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-              color: theme.isDark ? AppTheme.warning : AppTheme.primaryLight,
-              size: 22,
             ),
           ),
         ),
@@ -288,6 +271,114 @@ class _ProfileScreenState extends State<ProfileScreen>
                 side: BorderSide(color: AppTheme.border(context)),
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSettingsSection(BuildContext context) {
+    final theme = context.watch<ThemeProvider>();
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.settings_rounded, size: 18, color: AppTheme.primary),
+              const SizedBox(width: 8),
+              Text('Ajustes',
+                  style: TextStyle(fontWeight: FontWeight.w600, color: AppTheme.textPrimary(context))),
+            ],
+          ),
+          const SizedBox(height: 14),
+          InkWell(
+            onTap: () => theme.toggle(),
+            borderRadius: BorderRadius.circular(12),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              decoration: BoxDecoration(
+                color: AppTheme.cardBgE(context),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppTheme.border(context)),
+              ),
+              child: Row(
+                children: [
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    transitionBuilder: (child, anim) => RotationTransition(
+                      turns: Tween(begin: 0.75, end: 1.0).animate(anim),
+                      child: FadeTransition(opacity: anim, child: child),
+                    ),
+                    child: Icon(
+                      theme.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
+                      key: ValueKey(theme.isDark),
+                      color: theme.isDark ? AppTheme.warning : AppTheme.primaryLight,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          theme.isDark ? 'Modo Oscuro' : 'Modo Claro',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                            color: AppTheme.textPrimary(context),
+                          ),
+                        ),
+                        Text(
+                          theme.isDark ? 'Toca para cambiar a modo claro' : 'Toca para cambiar a modo oscuro',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: AppTheme.textMut(context),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 300),
+                    width: 50,
+                    height: 28,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: theme.isDark
+                          ? const LinearGradient(colors: [Color(0xFF5C6BC0), Color(0xFF3949AB)])
+                          : const LinearGradient(colors: [Color(0xFFFFB74D), Color(0xFFFF9800)]),
+                    ),
+                    child: AnimatedAlign(
+                      duration: const Duration(milliseconds: 300),
+                      curve: Curves.easeInOut,
+                      alignment: theme.isDark ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        margin: const EdgeInsets.symmetric(horizontal: 3),
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          theme.isDark ? Icons.nightlight_round : Icons.wb_sunny_rounded,
+                          size: 14,
+                          color: theme.isDark ? const Color(0xFF3949AB) : const Color(0xFFFF9800),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),

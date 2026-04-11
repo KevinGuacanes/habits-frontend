@@ -21,6 +21,15 @@ abstract class HabitRepository {
     required DateTime startDate,
   });
 
+  /// Actualiza un hábito existente.
+  Future<Habit> updateHabit({
+    required int id,
+    required String name,
+    required String description,
+    required String frequency,
+    required DateTime startDate,
+  });
+
   /// Elimina (borrado lógico) un hábito por su ID.
   Future<void> deleteHabit(int id);
 

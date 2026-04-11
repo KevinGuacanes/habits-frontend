@@ -68,14 +68,55 @@ class _LoginScreenState extends State<LoginScreen>
     if (success) {
       Navigator.pushReplacementNamed(context, '/');
     } else {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(auth.errorMessage.contains('401')
-              ? 'Usuario o contraseña incorrectos'
-              : auth.errorMessage),
-          backgroundColor: AppTheme.error,
-        ),
-      );
+      // Extraer mensaje limpio del error
+      String msg = auth.errorMessage;
+      // ServerException: message (status: 401)
+      final match = RegExp(r'ServerException: (.+?) \(status:').firstMatch(msg);
+      if (match != null) {
+        msg = match.group(1)!;
+      }
+
+      // Detectar si es bloqueo de admin
+      final isBlocked = msg.contains('deshabilitada');
+
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (_) => AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            icon: Icon(
+              isBlocked ? Icons.block_rounded : Icons.error_outline_rounded,
+              color: AppTheme.error,
+              size: 48,
+            ),
+            title: Text(
+              isBlocked ? 'Cuenta Bloqueada' : 'Error de Acceso',
+              style: TextStyle(fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+            ),
+            content: Text(
+              isBlocked
+                  ? 'Tu cuenta ha sido bloqueada por el administrador. Contacta al administrador para más información.'
+                  : msg,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppTheme.textSec(context), fontSize: 14),
+            ),
+            actions: [
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isBlocked ? AppTheme.error : AppTheme.primary,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                  ),
+                  child: const Text('Entendido', style: TextStyle(fontWeight: FontWeight.w600)),
+                ),
+              ),
+            ],
+          ),
+        );
+      }
     }
   }
 

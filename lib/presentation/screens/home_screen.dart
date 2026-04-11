@@ -20,6 +20,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   late AnimationController _listAnimCtrl;
   int _animKey = 0;
+  bool _showSearch = false;
+  final _searchCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -33,6 +35,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   void dispose() {
     _listAnimCtrl.dispose();
+    _searchCtrl.dispose();
     super.dispose();
   }
 
@@ -50,6 +53,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildHeader(),
+            if (_showSearch) _buildSearchBar(),
             const SizedBox(height: 16),
             _buildFilters(),
             const SizedBox(height: 8),
@@ -98,6 +102,29 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ],
             ),
           ),
+          // Search button
+          Container(
+            margin: const EdgeInsets.only(right: 10),
+            decoration: BoxDecoration(
+              color: _showSearch ? AppTheme.primary.withAlpha(20) : AppTheme.cardBg(context),
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: _showSearch ? AppTheme.primary.withAlpha(60) : AppTheme.border(context)),
+            ),
+            child: IconButton(
+              icon: Icon(_showSearch ? Icons.search_off_rounded : Icons.search_rounded,
+                  color: _showSearch ? AppTheme.primary : AppTheme.textSec(context), size: 22),
+              onPressed: () {
+                setState(() {
+                  _showSearch = !_showSearch;
+                  if (!_showSearch) {
+                    _searchCtrl.clear();
+                    context.read<HabitProvider>().setSearchQuery('');
+                  }
+                });
+              },
+            ),
+          ),
+          // Add button
           Container(
             decoration: BoxDecoration(
               gradient: const LinearGradient(colors: AppTheme.primaryGradient),
@@ -113,6 +140,35 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSearchBar() {
+    return AnimatedSize(
+      duration: const Duration(milliseconds: 250),
+      curve: Curves.easeOut,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: TextField(
+          controller: _searchCtrl,
+          autofocus: true,
+          onChanged: (v) => context.read<HabitProvider>().setSearchQuery(v),
+          decoration: InputDecoration(
+            hintText: 'Buscar hábito por nombre...',
+            prefixIcon: const Icon(Icons.search_rounded, color: AppTheme.primary, size: 20),
+            suffixIcon: _searchCtrl.text.isNotEmpty
+                ? IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: () {
+                      _searchCtrl.clear();
+                      context.read<HabitProvider>().setSearchQuery('');
+                    },
+                  )
+                : null,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          ),
+        ),
       ),
     );
   }

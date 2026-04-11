@@ -51,10 +51,18 @@ class TokenService {
     await _prefs?.setBool('is_dark_mode', value);
   }
 
+  // ─── Paginación ───
+  static int get pageSize => _prefs?.getInt('page_size') ?? 10;
+  static Future<void> setPageSize(int value) async {
+    await _prefs?.setInt('page_size', value);
+  }
+
   /// Cierra sesión.
   static Future<void> clear() async {
-    final isDark = isDarkMode; // preserve theme preference
+    final isDark = isDarkMode;
+    final ps = pageSize;
     await _prefs?.clear();
     await setDarkMode(isDark);
+    await setPageSize(ps);
   }
 }

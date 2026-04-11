@@ -42,6 +42,22 @@ class HabitRepositoryImpl implements HabitRepository {
   }
 
   @override
+  Future<Habit> updateHabit({
+    required int id,
+    required String name,
+    required String description,
+    required String frequency,
+    required DateTime startDate,
+  }) {
+    return remoteDataSource.updateHabit(id, {
+      'name': name,
+      'description': description,
+      'frequency': frequency,
+      'startDate': startDate.toIso8601String(),
+    });
+  }
+
+  @override
   Future<void> deleteHabit(int id) {
     return remoteDataSource.deleteHabit(id);
   }

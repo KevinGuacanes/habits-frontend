@@ -11,6 +11,7 @@ class ApiConstants {
 
   // ─── Habits ───
   static String get habitsUrl => '$baseUrl/api/Habits';
+  static String habitUpdateUrl(int id) => '$baseUrl/api/Habits/$id';
   static String habitCheckUrl(int id) => '$baseUrl/api/Habits/$id/check';
   static String habitStatsUrl(int id) => '$baseUrl/api/Habits/$id/stats';
   static String habitDeleteUrl(int id) => '$baseUrl/api/Habits/$id';

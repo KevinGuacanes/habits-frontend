@@ -116,7 +116,6 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             ],
           ),
         ),
-        _ThemeToggle(),
       ],
     );
   }
@@ -360,30 +359,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
 //  WIDGETS AUXILIARES
 // ═══════════════════════════════════════════
 
-class _ThemeToggle extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final theme = context.watch<ThemeProvider>();
-    return GestureDetector(
-      onTap: () => theme.toggle(),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 300),
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: AppTheme.cardBg(context),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppTheme.border(context)),
-        ),
-        child: Icon(
-          theme.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded,
-          color: theme.isDark ? AppTheme.warning : AppTheme.primaryLight,
-          size: 22,
-        ),
-      ),
-    );
-  }
-}
+
 
 class _SummaryCard extends StatelessWidget {
   final IconData icon;

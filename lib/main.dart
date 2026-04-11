@@ -14,6 +14,7 @@ import 'data/repositories/auth_repository_impl.dart';
 
 import 'domain/usecases/get_habits.dart';
 import 'domain/usecases/create_habit.dart';
+import 'domain/usecases/update_habit.dart';
 import 'domain/usecases/delete_habit.dart';
 import 'domain/usecases/check_habit.dart';
 import 'domain/usecases/get_habit_stats.dart';
@@ -67,6 +68,7 @@ class HabitsApp extends StatelessWidget {
           create: (_) => HabitProvider(
             getHabitsUseCase: GetHabits(habitRepo),
             createHabitUseCase: CreateHabit(habitRepo),
+            updateHabitUseCase: UpdateHabit(habitRepo),
             deleteHabitUseCase: DeleteHabit(habitRepo),
             checkHabitUseCase: CheckHabit(habitRepo),
             getHabitStatsUseCase: GetHabitStats(habitRepo),

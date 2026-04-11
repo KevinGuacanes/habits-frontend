@@ -75,7 +75,21 @@ class AdminProvider extends ChangeNotifier {
   Future<String?> toggleUserStatus(int userId) async {
     try {
       final message = await dataSource.toggleUserStatus(userId);
-      await loadDashboard();
+      // Actualización local optimista (sin loading → sin parpadeo)
+      final idx = _allUsers.indexWhere((u) => u.id == userId);
+      if (idx != -1) {
+        final u = _allUsers[idx];
+        _allUsers[idx] = User(
+          id: u.id,
+          username: u.username,
+          firstName: u.firstName,
+          lastName: u.lastName,
+          role: u.role,
+          isActive: !u.isActive,
+          totalHabits: u.totalHabits,
+        );
+        notifyListeners();
+      }
       return message;
     } catch (e) {
       return e.toString();

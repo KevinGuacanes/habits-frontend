@@ -44,6 +44,7 @@ dependencies:
   percent_indicator: ^4.2.3 # Widget circular de progreso
   shimmer: ^3.0.0           # Efecto de carga elegante
   shared_preferences: ^2.3.0 # Almacenamiento local del JWT
+  confetti: ^0.8.0           # Animación de confeti al cumplir hábitos
 
 dev_dependencies:
   flutter_test:

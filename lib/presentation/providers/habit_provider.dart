@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../domain/entities/habit.dart';
 import '../../domain/entities/habit_stats.dart';
 import '../../domain/usecases/get_habits.dart';
+import '../../core/services/token_service.dart';
 import '../../domain/usecases/create_habit.dart';
+import '../../domain/usecases/update_habit.dart';
 import '../../domain/usecases/delete_habit.dart';
 import '../../domain/usecases/check_habit.dart';
 import '../../domain/usecases/get_habit_stats.dart';
@@ -16,6 +18,7 @@ enum HabitState { initial, loading, loaded, error }
 class HabitProvider extends ChangeNotifier {
   final GetHabits getHabitsUseCase;
   final CreateHabit createHabitUseCase;
+  final UpdateHabit updateHabitUseCase;
   final DeleteHabit deleteHabitUseCase;
   final CheckHabit checkHabitUseCase;
   final GetHabitStats getHabitStatsUseCase;
@@ -23,6 +26,7 @@ class HabitProvider extends ChangeNotifier {
   HabitProvider({
     required this.getHabitsUseCase,
     required this.createHabitUseCase,
+    required this.updateHabitUseCase,
     required this.deleteHabitUseCase,
     required this.checkHabitUseCase,
     required this.getHabitStatsUseCase,
@@ -51,19 +55,22 @@ class HabitProvider extends ChangeNotifier {
   DateTime? _dateFrom;
   DateTime? _dateTo;
   String _sortBy = 'newest';
+  String _searchQuery = '';
 
   bool? get isActiveFilter => _isActiveFilter;
   String? get frequencyFilter => _frequencyFilter;
   DateTime? get dateFrom => _dateFrom;
   DateTime? get dateTo => _dateTo;
   String get sortBy => _sortBy;
+  String get searchQuery => _searchQuery;
 
   bool get hasActiveFilters =>
       _isActiveFilter != true ||
       _frequencyFilter != null ||
       _dateFrom != null ||
       _dateTo != null ||
-      _sortBy != 'newest';
+      _sortBy != 'newest' ||
+      _searchQuery.isNotEmpty;
 
   int get activeFiltersCount {
     int count = 0;
@@ -97,6 +104,12 @@ class HabitProvider extends ChangeNotifier {
     // Filtro por frecuencia (client-side)
     if (_frequencyFilter != null) {
       result = result.where((h) => h.frequency == _frequencyFilter).toList();
+    }
+
+    // Filtro por búsqueda de nombre (client-side)
+    if (_searchQuery.isNotEmpty) {
+      final q = _searchQuery.toLowerCase();
+      result = result.where((h) => h.name.toLowerCase().contains(q)).toList();
     }
 
     // Filtro por rango de fechas (client-side)
@@ -169,7 +182,13 @@ class HabitProvider extends ChangeNotifier {
     _dateFrom = null;
     _dateTo = null;
     _sortBy = 'newest';
+    _searchQuery = '';
     loadHabits();
+  }
+
+  void setSearchQuery(String query) {
+    _searchQuery = query;
+    notifyListeners();
   }
 
   // ─── Carga de hábitos ───
@@ -180,7 +199,7 @@ class HabitProvider extends ChangeNotifier {
     try {
       final result = await getHabitsUseCase(
         pageNumber: page,
-        pageSize: 50,
+        pageSize: TokenService.pageSize,
         isActive: _isActiveFilter,
       );
       _rawHabits = result.data;
@@ -207,6 +226,10 @@ class HabitProvider extends ChangeNotifier {
       try {
         final stats = await getHabitStatsUseCase(habit.id);
         _habitsStats[habit.id] = stats;
+        // Sincronizar estado de check de hoy desde el backend
+        if (stats.checkedToday) {
+          _checkedToday.add(habit.id);
+        }
       } catch (_) {
         // Fallo individual no afecta los demás
       }
@@ -232,6 +255,31 @@ class HabitProvider extends ChangeNotifier {
         startDate: startDate,
       );
       await loadHabits();
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      notifyListeners();
+      return false;
+    }
+  }
+
+  /// Actualiza un hábito existente y recarga la lista.
+  Future<bool> editHabit({
+    required int id,
+    required String name,
+    required String description,
+    required String frequency,
+    required DateTime startDate,
+  }) async {
+    try {
+      await updateHabitUseCase(
+        id: id,
+        name: name,
+        description: description,
+        frequency: frequency,
+        startDate: startDate,
+      );
+      await loadHabits(page: _currentPage);
       return true;
     } catch (e) {
       _errorMessage = e.toString();
@@ -277,6 +325,11 @@ class HabitProvider extends ChangeNotifier {
 
     try {
       _currentStats = await getHabitStatsUseCase(id);
+      // Sincronizar estado de check de hoy desde el backend
+      if (_currentStats!.checkedToday) {
+        _checkedToday.add(id);
+        notifyListeners();
+      }
     } catch (e) {
       _errorMessage = e.toString();
     }

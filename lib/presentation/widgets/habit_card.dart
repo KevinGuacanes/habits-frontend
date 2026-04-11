@@ -85,17 +85,18 @@ class HabitCard extends StatelessWidget {
                       child: Text('${pct.toStringAsFixed(0)}%',
                           style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: _pctColor(pct.toDouble()))),
                     ),
-                  PopupMenuButton<String>(
-                    icon: Icon(Icons.more_vert_rounded, color: AppTheme.textMut(context), size: 20),
-                    onSelected: (v) { if (v == 'delete') onDelete(); },
-                    itemBuilder: (_) => [
-                      const PopupMenuItem(value: 'delete', child: Row(children: [
-                        Icon(Icons.delete_outline_rounded, color: AppTheme.error, size: 18),
-                        SizedBox(width: 8),
-                        Text('Eliminar', style: TextStyle(color: AppTheme.error)),
-                      ])),
-                    ],
-                  ),
+                  if (habit.isActive)
+                    PopupMenuButton<String>(
+                      icon: Icon(Icons.more_vert_rounded, color: AppTheme.textMut(context), size: 20),
+                      onSelected: (v) { if (v == 'delete') onDelete(); },
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(value: 'delete', child: Row(children: [
+                          Icon(Icons.delete_outline_rounded, color: AppTheme.error, size: 18),
+                          SizedBox(width: 8),
+                          Text('Eliminar', style: TextStyle(color: AppTheme.error)),
+                        ])),
+                      ],
+                    ),
                 ],
               ),
             ),
