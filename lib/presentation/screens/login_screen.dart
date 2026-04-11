@@ -131,6 +131,7 @@ class _LoginScreenState extends State<LoginScreen>
     final theme = context.watch<ThemeProvider>();
     return Scaffold(
       appBar: AppBar(
+        automaticallyImplyLeading: false,
         actions: [
           IconButton(
             icon: Icon(theme.isDark ? Icons.light_mode_rounded : Icons.dark_mode_rounded),
