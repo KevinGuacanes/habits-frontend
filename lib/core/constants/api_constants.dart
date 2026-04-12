@@ -30,4 +30,7 @@ class ApiConstants {
   static String get profileUpdateInfoUrl => '$baseUrl/api/Profile/update-info';
   static String get profileChangePasswordUrl =>
       '$baseUrl/api/Profile/change-password';
+
+  // ─── External ───
+  static String get positiveQuoteUrl => Env.quoteApiUrl;
 }

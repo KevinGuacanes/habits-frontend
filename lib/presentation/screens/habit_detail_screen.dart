@@ -542,7 +542,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen>
                 availableCalendarFormats: const { CalendarFormat.month: 'Mes' },
                 enabledDayPredicate: isEnabled,
                 onDaySelected: (s, f) {
-                  if (isEnabled(s)) p.toggleHistoryDate(s);
+                  if (h.isActive && isEnabled(s)) p.toggleHistoryDate(s);
                 },
                 calendarBuilders: CalendarBuilders(
                   defaultBuilder: (ctx, day, _) {
@@ -572,7 +572,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen>
                   },
                 ),
               ),
-            if (p.localSelectedDates.isNotEmpty) ...[
+            if (h.isActive && p.localSelectedDates.isNotEmpty) ...[
               const SizedBox(height: 16),
               SizedBox(
                 width: double.infinity,

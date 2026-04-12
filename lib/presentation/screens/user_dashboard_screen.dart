@@ -14,13 +14,17 @@ class UserDashboardScreen extends StatefulWidget {
 }
 
 class _UserDashboardScreenState extends State<UserDashboardScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late AnimationController _animCtrl;
   bool _isLoading = true;
   int _totalHabits = 0;
   int _activeHabits = 0;
   int _totalLogs = 0;
   int _logsToday = 0;
+  String? _quote;
+  
+  late AnimationController _glowCtrl;
+  late Animation<double> _glowAnimation;
 
   @override
   void initState() {
@@ -29,11 +33,38 @@ class _UserDashboardScreenState extends State<UserDashboardScreen>
       vsync: this,
       duration: const Duration(milliseconds: 800),
     );
+    
+    _glowCtrl = AnimationController(
+      vsync: this,
+      duration: const Duration(seconds: 2),
+    );
+    _glowAnimation = Tween<double>(begin: 4, end: 12).animate(
+      CurvedAnimation(parent: _glowCtrl, curve: Curves.easeInOut),
+    );
+    _glowCtrl.repeat(reverse: true);
+    
     _loadDashboard();
   }
 
   Future<void> _loadDashboard() async {
     setState(() => _isLoading = true);
+    try {
+      // Cargar datos del dashboard y frase positiva en paralelo
+      await Future.wait([
+        _loadStats(),
+        _loadQuote(),
+      ]);
+    } catch (_) {
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        _animCtrl.reset();
+        _animCtrl.forward();
+      }
+    }
+  }
+
+  Future<void> _loadStats() async {
     try {
       final url = '${ApiConstants.profileUrl}/dashboard';
       final res = await http.get(Uri.parse(url), headers: {
@@ -50,20 +81,23 @@ class _UserDashboardScreenState extends State<UserDashboardScreen>
           _logsToday = data['logsToday'] ?? 0;
         });
       }
-    } catch (e) {
-      // ignore
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-        _animCtrl.reset();
-        _animCtrl.forward();
+    } catch (_) {}
+  }
+
+  Future<void> _loadQuote() async {
+    try {
+      final res = await http.get(Uri.parse(ApiConstants.positiveQuoteUrl));
+      if (res.statusCode == 200) {
+        final data = jsonDecode(utf8.decode(res.bodyBytes));
+        setState(() => _quote = data['text']);
       }
-    }
+    } catch (_) {}
   }
 
   @override
   void dispose() {
     _animCtrl.dispose();
+    _glowCtrl.dispose();
     super.dispose();
   }
 
@@ -103,10 +137,12 @@ class _UserDashboardScreenState extends State<UserDashboardScreen>
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               _buildHeader(context),
+                              const SizedBox(height: 12),
+                              _anim(0, _buildQuoteSection()),
                               const SizedBox(height: 20),
-                              _anim(0, _buildSummaryCards()),
-                              const SizedBox(height: 20),
-                              _anim(1, _buildLogsSection()),
+                              _anim(1, _buildSummaryCards()),
+                              const SizedBox(height: 24),
+                              _anim(2, _buildLogsSection()),
                               const SizedBox(height: 80),
                             ],
                           ),
@@ -117,6 +153,48 @@ class _UserDashboardScreenState extends State<UserDashboardScreen>
                 ),
               ),
       ),
+    );
+  }
+
+  Widget _buildQuoteSection() {
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 800),
+      child: _quote != null
+          ? AnimatedBuilder(
+              key: ValueKey(_quote),
+              animation: _glowAnimation,
+              builder: (context, child) {
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.format_quote_rounded, color: AppTheme.primary.withAlpha(50), size: 24),
+                      const SizedBox(height: 4),
+                      Text(
+                        _quote!,
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontStyle: FontStyle.italic,
+                          fontWeight: FontWeight.w700, // Outfit bold look
+                          color: AppTheme.textPrimary(context),
+                          height: 1.25,
+                          letterSpacing: -0.8,
+                          shadows: [
+                            Shadow(
+                              color: AppTheme.primary.withAlpha(50),
+                              blurRadius: _glowAnimation.value,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            )
+          : const SizedBox.shrink(),
     );
   }
 

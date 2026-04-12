@@ -1,11 +1,14 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:http/http.dart' as http;
 
 import '../../config/theme.dart';
+import '../../core/constants/api_constants.dart';
+import '../../core/services/token_service.dart';
 import '../../domain/entities/user.dart';
 import '../providers/admin_provider.dart';
 import '../providers/admin_settings_provider.dart';
-import '../widgets/habit_personal_stats_card.dart';
 
 /// Pantalla de dashboard de administrador con top 3, lista y filtros.
 class AdminDashboardScreen extends StatefulWidget {
@@ -19,6 +22,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _animCtrl;
 
+  // ─── Estado de Hábitos Personales (para el admin) ───
+  bool _isLoadingHabits = false;
+  int _totalHabits = 0;
+  int _activeHabits = 0;
+  int _totalLogs = 0;
+  int _logsToday = 0;
+
   @override
   void initState() {
     super.initState();
@@ -27,9 +37,49 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       duration: const Duration(milliseconds: 800),
     );
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      context.read<AdminProvider>().loadDashboard();
-      _animCtrl.forward();
+      _loadData();
     });
+  }
+
+  Future<void> _loadData() async {
+    final adminProv = context.read<AdminProvider>();
+    final adminSettings = context.read<AdminSettingsProvider>();
+
+    List<Future> futures = [adminProv.loadDashboard()];
+    
+    if (adminSettings.showAdminHabits) {
+      futures.add(_loadPersonalHabits());
+    }
+
+    await Future.wait(futures);
+    if (mounted) {
+      _animCtrl.reset();
+      _animCtrl.forward();
+    }
+  }
+
+  Future<void> _loadPersonalHabits() async {
+    setState(() => _isLoadingHabits = true);
+    try {
+      final url = '${ApiConstants.profileUrl}/dashboard';
+      final res = await http.get(Uri.parse(url), headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ${TokenService.token}'
+      });
+
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        setState(() {
+          _totalHabits = data['totalHabits'] ?? 0;
+          _activeHabits = data['activeHabits'] ?? 0;
+          _totalLogs = data['totalLogs'] ?? 0;
+          _logsToday = data['logsToday'] ?? 0;
+        });
+      }
+    } catch (_) {
+    } finally {
+      if (mounted) setState(() => _isLoadingHabits = false);
+    }
   }
 
   @override
@@ -62,15 +112,11 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
       body: SafeArea(
         child: Consumer<AdminProvider>(
           builder: (_, admin, _) {
-            if (admin.isLoading) {
+            if (admin.isLoading || _isLoadingHabits) {
               return const Center(child: CircularProgressIndicator());
             }
             return RefreshIndicator(
-              onRefresh: () async {
-                await admin.loadDashboard();
-                _animCtrl.reset();
-                _animCtrl.forward();
-              },
+              onRefresh: _loadData,
               color: AppTheme.primary,
               child: ListView(
                 children: [
@@ -84,13 +130,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
                           children: [
                             _buildHeader(context),
                             const SizedBox(height: 20),
+
+                            // ─── MÉTRICAS PERSONALES DE HÁBITOS (Si habilitado) ───
                             if (adminSettings.showAdminHabits) ...[
-                              _anim(0, const HabitPersonalStatsCard()),
+                              _anim(0, _buildUserHabitSummaryCards()),
                               const SizedBox(height: 24),
+                              _anim(1, _buildUserHabitLogsSection()),
+                              const SizedBox(height: 32),
+                              const Divider(),
+                              const SizedBox(height: 32),
                             ],
-                            _anim(1, _buildSummaryCards(admin)),
+
+                            _anim(2, _buildSummaryCards(admin)),
                             const SizedBox(height: 24),
-                            _anim(2, _buildTop5(admin.top5Users)),
+                            _anim(3, _buildTop5(admin.top5Users)),
                             const SizedBox(height: 80),
                           ],
                         ),
@@ -102,6 +155,101 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
             );
           },
         ),
+      ),
+    );
+  }
+
+  // ─── Métodos de Métricas de Hábitos (Copiados de UserDashboard) ───
+
+  Widget _buildUserHabitSummaryCards() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Tus Hábitos',
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context)),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: _SummaryCard(
+                icon: Icons.bolt_rounded,
+                label: 'Totales',
+                value: '$_totalHabits',
+                gradient: AppTheme.primaryGradient,
+                sub: '$_activeHabits activos',
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: _SummaryCard(
+                icon: Icons.check_circle_rounded,
+                label: 'Hoy',
+                value: '$_logsToday',
+                gradient: AppTheme.successGradient,
+                sub: 'Buen trabajo!',
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildUserHabitLogsSection() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppTheme.cardBg(context),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppTheme.border(context)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppTheme.accent.withAlpha(20),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: const Icon(Icons.show_chart_rounded, color: AppTheme.accent, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Text(
+                'Tu Progreso Global',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: AppTheme.textPrimary(context)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  children: [
+                    Text('$_totalLogs', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context))),
+                    const SizedBox(height: 4),
+                    Text('Registros', style: TextStyle(color: AppTheme.textSec(context), fontSize: 12)),
+                  ],
+                ),
+              ),
+              Container(width: 1, height: 40, color: AppTheme.border(context)),
+              Expanded(
+                child: Column(
+                  children: [
+                    Text('$_activeHabits', style: TextStyle(fontSize: 28, fontWeight: FontWeight.w800, color: AppTheme.textPrimary(context))),
+                    const SizedBox(height: 4),
+                    Text('En curso', style: TextStyle(color: AppTheme.textSec(context), fontSize: 12)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
