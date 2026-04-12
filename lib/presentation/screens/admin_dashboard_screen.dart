@@ -4,6 +4,9 @@ import 'package:provider/provider.dart';
 import '../../config/theme.dart';
 import '../../domain/entities/user.dart';
 import '../providers/admin_provider.dart';
+import '../providers/admin_settings_provider.dart';
+import '../widgets/habit_personal_stats_card.dart';
+
 /// Pantalla de dashboard de administrador con top 3, lista y filtros.
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -53,6 +56,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
 
   @override
   Widget build(BuildContext context) {
+    final adminSettings = context.watch<AdminSettingsProvider>();
+
     return Scaffold(
       body: SafeArea(
         child: Consumer<AdminProvider>(
@@ -68,14 +73,30 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen>
               },
               color: AppTheme.primary,
               child: ListView(
-                padding: const EdgeInsets.all(20),
                 children: [
-                  _buildHeader(context),
-                  const SizedBox(height: 20),
-                  _anim(0, _buildSummaryCards(admin)),
-                  const SizedBox(height: 24),
-                  _anim(1, _buildTop5(admin.top5Users)),
-                  const SizedBox(height: 80),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 800),
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildHeader(context),
+                            const SizedBox(height: 20),
+                            if (adminSettings.showAdminHabits) ...[
+                              _anim(0, const HabitPersonalStatsCard()),
+                              const SizedBox(height: 24),
+                            ],
+                            _anim(1, _buildSummaryCards(admin)),
+                            const SizedBox(height: 24),
+                            _anim(2, _buildTop5(admin.top5Users)),
+                            const SizedBox(height: 80),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             );

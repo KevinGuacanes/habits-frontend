@@ -18,6 +18,8 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> with SingleTicker
   final _nameCtrl = TextEditingController();
   final _descCtrl = TextEditingController();
   String _freq = 'Diario';
+  int _freqCount = 1;
+  final List<int> _freqDays = []; // 1=Lunes, 7=Domingo
   DateTime _start = DateTime.now();
   bool _loading = false;
 
@@ -37,7 +39,23 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> with SingleTicker
     if (!_formKey.currentState!.validate()) return;
     setState(() => _loading = true);
     final p = context.read<HabitProvider>();
-    final ok = await p.addHabit(name: _nameCtrl.text.trim(), description: _descCtrl.text.trim(), frequency: _freq, startDate: _start);
+    
+    if (_freq == 'Semanal' && _freqDays.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Selecciona al menos un día para el hábito semanal'), backgroundColor: AppTheme.warning));
+        setState(() => _loading = false);
+        return;
+    }
+
+    final String daysStr = _freqDays.join(',');
+
+    final ok = await p.addHabit(
+        name: _nameCtrl.text.trim(), 
+        description: _descCtrl.text.trim(), 
+        frequency: _freq, 
+        frequencyCount: _freqCount,
+        frequencyDays: daysStr,
+        startDate: _start
+    );
     if (!mounted) return;
     setState(() => _loading = false);
     if (ok) {
@@ -64,7 +82,7 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> with SingleTicker
             Center(child: Text('Define tu nuevo hábito', style: TextStyle(color: AppTheme.textSec(context), fontSize: 13))),
             const SizedBox(height: 28),
 
-            Text('Nombre', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppTheme.textPrimary(context))),
+            const Text.rich(TextSpan(children: [TextSpan(text: 'Nombre'), TextSpan(text: ' *', style: TextStyle(color: AppTheme.error))]), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
             const SizedBox(height: 8),
             TextFormField(controller: _nameCtrl,
                 decoration: const InputDecoration(hintText: 'Ej: Hacer ejercicio', prefixIcon: Icon(Icons.edit_rounded, color: AppTheme.primary)),
@@ -76,16 +94,70 @@ class _CreateHabitScreenState extends State<CreateHabitScreen> with SingleTicker
             TextFormField(controller: _descCtrl, maxLines: 3, decoration: const InputDecoration(hintText: 'Opcional')),
             const SizedBox(height: 22),
 
-            Text('Frecuencia', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppTheme.textPrimary(context))),
+            const Text.rich(TextSpan(children: [TextSpan(text: 'Frecuencia'), TextSpan(text: ' *', style: TextStyle(color: AppTheme.error))]), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
             const SizedBox(height: 10),
             Row(children: [
               _FQ(label: 'Diario', icon: Icons.today_rounded, sel: _freq == 'Diario', grad: AppTheme.dailyGradient, onTap: () => setState(() => _freq = 'Diario')),
               const SizedBox(width: 12),
               _FQ(label: 'Semanal', icon: Icons.date_range_rounded, sel: _freq == 'Semanal', grad: AppTheme.weeklyGradient, onTap: () => setState(() => _freq = 'Semanal')),
             ]),
+            const SizedBox(height: 16),
+
+            // Opciones Avanzadas de Frecuencia
+            if (_freq == 'Diario')
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text.rich(TextSpan(children: [TextSpan(text: 'Meta de repeticiones diarias'), TextSpan(text: ' *', style: TextStyle(color: AppTheme.error))]), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      IconButton(
+                        onPressed: _freqCount > 1 ? () => setState(() => _freqCount--) : null,
+                        icon: const Icon(Icons.remove_circle_outline_rounded),
+                        color: AppTheme.primary,
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                        decoration: BoxDecoration(color: AppTheme.cardBgE(context), borderRadius: BorderRadius.circular(10)),
+                        child: Text('$_freqCount', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                      ),
+                      IconButton(
+                        onPressed: _freqCount < 10 ? () => setState(() => _freqCount++) : null,
+                        icon: const Icon(Icons.add_circle_outline_rounded),
+                        color: AppTheme.primary,
+                      ),
+                      const SizedBox(width: 10),
+                      Text('veces al día', style: TextStyle(color: AppTheme.textSec(context))),
+                    ],
+                  ),
+                ],
+              ),
+              
+            if (_freq == 'Semanal')
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text.rich(TextSpan(children: [TextSpan(text: 'Días de la semana'), TextSpan(text: ' *', style: TextStyle(color: AppTheme.error))]), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _DayChip('L', 1, _freqDays, (d) => setState(() => _freqDays.contains(d) ? _freqDays.remove(d) : _freqDays.add(d))),
+                      _DayChip('M', 2, _freqDays, (d) => setState(() => _freqDays.contains(d) ? _freqDays.remove(d) : _freqDays.add(d))),
+                      _DayChip('M', 3, _freqDays, (d) => setState(() => _freqDays.contains(d) ? _freqDays.remove(d) : _freqDays.add(d))),
+                      _DayChip('J', 4, _freqDays, (d) => setState(() => _freqDays.contains(d) ? _freqDays.remove(d) : _freqDays.add(d))),
+                      _DayChip('V', 5, _freqDays, (d) => setState(() => _freqDays.contains(d) ? _freqDays.remove(d) : _freqDays.add(d))),
+                      _DayChip('S', 6, _freqDays, (d) => setState(() => _freqDays.contains(d) ? _freqDays.remove(d) : _freqDays.add(d))),
+                      _DayChip('D', 0, _freqDays, (d) => setState(() => _freqDays.contains(d) ? _freqDays.remove(d) : _freqDays.add(d))), // .NET considera Domingo 0
+                    ],
+                  )
+                ],
+              ),
             const SizedBox(height: 22),
 
-            Text('Fecha de inicio', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14, color: AppTheme.textPrimary(context))),
+            const Text.rich(TextSpan(children: [TextSpan(text: 'Fecha de inicio'), TextSpan(text: ' *', style: TextStyle(color: AppTheme.error))]), style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14)),
             const SizedBox(height: 8),
             InkWell(
               onTap: () async {
@@ -139,5 +211,36 @@ class _FQ extends StatelessWidget {
         Text(label, style: TextStyle(color: sel ? Colors.white : AppTheme.textSec(context), fontWeight: sel ? FontWeight.w600 : FontWeight.normal, fontSize: 15)),
       ]),
     )));
+  }
+}
+
+class _DayChip extends StatelessWidget {
+  final String label;
+  final int dayIndex;
+  final List<int> selectedDays;
+  final Function(int) onToggle;
+
+  const _DayChip(this.label, this.dayIndex, this.selectedDays, this.onToggle);
+
+  @override
+  Widget build(BuildContext context) {
+    final sel = selectedDays.contains(dayIndex);
+    return GestureDetector(
+      onTap: () => onToggle(dayIndex),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: 40, height: 40,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: sel ? AppTheme.primary : AppTheme.cardBgE(context),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: sel ? Colors.transparent : AppTheme.border(context)),
+        ),
+        child: Text(label, style: TextStyle(
+          color: sel ? Colors.white : AppTheme.textPrimary(context),
+          fontWeight: sel ? FontWeight.bold : FontWeight.normal
+        )),
+      ),
+    );
   }
 }

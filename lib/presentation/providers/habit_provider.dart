@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../domain/repositories/habit_repository.dart';
 
 import '../../domain/entities/habit.dart';
 import '../../domain/entities/habit_stats.dart';
@@ -22,8 +23,11 @@ class HabitProvider extends ChangeNotifier {
   final DeleteHabit deleteHabitUseCase;
   final CheckHabit checkHabitUseCase;
   final GetHabitStats getHabitStatsUseCase;
+  
+  final HabitRepository habitRepository;
 
   HabitProvider({
+    required this.habitRepository,
     required this.getHabitsUseCase,
     required this.createHabitUseCase,
     required this.updateHabitUseCase,
@@ -48,6 +52,16 @@ class HabitProvider extends ChangeNotifier {
   bool get hasPreviousPage => _currentPage > 1;
   int get currentPage => _currentPage;
   int get totalRecords => _totalRecords;
+
+  // ─── Calendario e Historial ───
+  Set<DateTime> _serverCompletedDates = {};
+  Set<DateTime> get serverCompletedDates => _serverCompletedDates;
+
+  Set<DateTime> _localSelectedDates = {};
+  Set<DateTime> get localSelectedDates => _localSelectedDates;
+
+  bool _isLoadingHistory = false;
+  bool get isLoadingHistory => _isLoadingHistory;
 
   // ─── Filtros ───
   bool? _isActiveFilter = true;
@@ -192,9 +206,11 @@ class HabitProvider extends ChangeNotifier {
   }
 
   // ─── Carga de hábitos ───
-  Future<void> loadHabits({int page = 1}) async {
-    _state = HabitState.loading;
-    notifyListeners();
+  Future<void> loadHabits({int page = 1, bool silent = false}) async {
+    if (!silent) {
+      _state = HabitState.loading;
+      notifyListeners();
+    }
 
     try {
       final result = await getHabitsUseCase(
@@ -245,6 +261,8 @@ class HabitProvider extends ChangeNotifier {
     required String name,
     required String description,
     required String frequency,
+    required int frequencyCount,
+    required String frequencyDays,
     required DateTime startDate,
   }) async {
     try {
@@ -252,6 +270,8 @@ class HabitProvider extends ChangeNotifier {
         name: name,
         description: description,
         frequency: frequency,
+        frequencyCount: frequencyCount,
+        frequencyDays: frequencyDays,
         startDate: startDate,
       );
       await loadHabits();
@@ -305,12 +325,13 @@ class HabitProvider extends ChangeNotifier {
   Future<String?> markHabitDone(int id) async {
     try {
       final message = await checkHabitUseCase(id, DateTime.now());
-      _checkedToday.add(id);
-      notifyListeners();
+      // Not add to checkedToday blindly, it depends on stats and loadHabits
+      await loadStats(id, silent: true);
+      await loadHabits(page: _currentPage, silent: true); // Update the habits list to get the new todayProgress
       return message;
     } on ConflictException catch (e) {
-      _checkedToday.add(id);
-      notifyListeners();
+      await loadStats(id, silent: true);
+      await loadHabits(page: _currentPage, silent: true);
       return e.message;
     } catch (e) {
       return e.toString();
@@ -318,10 +339,12 @@ class HabitProvider extends ChangeNotifier {
   }
 
   /// Carga estadísticas para la pantalla de detalle.
-  Future<void> loadStats(int id) async {
-    _loadingStats = true;
-    _currentStats = null;
-    notifyListeners();
+  Future<void> loadStats(int id, {bool silent = false}) async {
+    if (!silent) {
+      _loadingStats = true;
+      _currentStats = null;
+      notifyListeners();
+    }
 
     try {
       _currentStats = await getHabitStatsUseCase(id);
@@ -334,7 +357,65 @@ class HabitProvider extends ChangeNotifier {
       _errorMessage = e.toString();
     }
 
-    _loadingStats = false;
+    if (!silent) _loadingStats = false;
     notifyListeners();
+  }
+
+  // ─── LÓGICA DE HISTORIAL Y CALENDARIO ───
+
+  /// Carga el historial del servidor y lo inicializa en la UI.
+  Future<void> loadHabitHistory(int id) async {
+    _isLoadingHistory = true;
+    _serverCompletedDates.clear();
+    _localSelectedDates.clear();
+    notifyListeners();
+
+    try {
+      final dates = await habitRepository.getHabitHistory(id);
+      _serverCompletedDates.addAll(dates);
+    } catch (e) {
+      _errorMessage = 'Error al cargar historial: $e';
+    } finally {
+      _isLoadingHistory = false;
+      notifyListeners();
+    }
+  }
+
+  /// Intercambia el estado local de selección de una fecha.
+  void toggleHistoryDate(DateTime date) {
+    // Normalizamos para comparar solo año-mes-dia
+    final normalized = DateTime(date.year, date.month, date.day);
+    if (_localSelectedDates.contains(normalized)) {
+      _localSelectedDates.remove(normalized);
+    } else {
+      _localSelectedDates.add(normalized);
+    }
+    notifyListeners();
+  }
+
+  void clearHistorySelection() {
+    _localSelectedDates.clear();
+    notifyListeners();
+  }
+
+  /// Guarda el historial masivo local.
+  Future<bool> saveHabitHistory(int id) async {
+    if (_localSelectedDates.isEmpty) return true;
+
+    _isLoadingHistory = true;
+    notifyListeners();
+
+    try {
+      await habitRepository.bulkCheckHabit(id, _localSelectedDates.toList());
+      // Recargar stats base y resetear local
+      await loadStats(id);
+      await loadHabitHistory(id);
+      return true;
+    } catch (e) {
+      _errorMessage = e.toString();
+      _isLoadingHistory = false;
+      notifyListeners();
+      return false;
+    }
   }
 }

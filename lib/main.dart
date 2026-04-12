@@ -26,6 +26,7 @@ import 'presentation/providers/auth_provider.dart';
 import 'presentation/providers/admin_provider.dart';
 import 'presentation/providers/profile_provider.dart';
 import 'presentation/providers/theme_provider.dart';
+import 'presentation/providers/admin_settings_provider.dart';
 
 import 'presentation/screens/main_navigation.dart';
 import 'presentation/screens/create_habit_screen.dart';
@@ -66,6 +67,7 @@ class HabitsApp extends StatelessWidget {
         ),
         ChangeNotifierProvider(
           create: (_) => HabitProvider(
+            habitRepository: habitRepo,
             getHabitsUseCase: GetHabits(habitRepo),
             createHabitUseCase: CreateHabit(habitRepo),
             updateHabitUseCase: UpdateHabit(habitRepo),
@@ -80,6 +82,7 @@ class HabitsApp extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => ProfileProvider(dataSource: profileDataSource),
         ),
+        ChangeNotifierProvider(create: (_) => AdminSettingsProvider()),
       ],
       child: Consumer<ThemeProvider>(
         builder: (_, theme, _) => MaterialApp(

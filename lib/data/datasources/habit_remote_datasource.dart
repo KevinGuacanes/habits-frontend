@@ -159,4 +159,45 @@ class HabitRemoteDataSource {
       );
     }
   }
+
+  /// GET /api/Habits/{id}/history — Historial finalizado.
+  Future<List<DateTime>> getHabitHistory(int id) async {
+    final response = await client.get(
+      Uri.parse(ApiConstants.habitHistoryUrl(id)),
+      headers: _headers,
+    );
+
+    if (response.statusCode == 200) {
+      final List<dynamic> jsonList = jsonDecode(response.body);
+      return jsonList.map((e) => DateTime.parse(e as String)).toList();
+    } else {
+      throw ServerException(
+        'Error al obtener historial',
+        statusCode: response.statusCode,
+      );
+    }
+  }
+
+  /// POST /api/Habits/{id}/bulk-check — Cumplimiento masivo histórico.
+  Future<String> bulkCheckHabit(int id, List<DateTime> dates) async {
+    final body = {
+      'dates': dates.map((d) => d.toIso8601String()).toList(),
+    };
+    final response = await client.post(
+      Uri.parse(ApiConstants.habitBulkCheckUrl(id)),
+      headers: _headers,
+      body: jsonEncode(body),
+    );
+
+    final json = jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode == 200) {
+      return json['message'] as String? ?? 'Historial guardado exitosamente.';
+    } else {
+      throw ServerException(
+        json['message'] as String? ?? 'Error al guardar historial masivo',
+        statusCode: response.statusCode,
+      );
+    }
+  }
 }

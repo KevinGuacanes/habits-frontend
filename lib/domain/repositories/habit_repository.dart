@@ -18,6 +18,8 @@ abstract class HabitRepository {
     required String name,
     required String description,
     required String frequency,
+    required int frequencyCount,
+    required String frequencyDays,
     required DateTime startDate,
   });
 
@@ -38,4 +40,10 @@ abstract class HabitRepository {
 
   /// Obtiene las estadísticas de un hábito.
   Future<HabitStats> getHabitStats(int id);
+
+  /// Obtiene el historial de fallos/aciertos.
+  Future<List<DateTime>> getHabitHistory(int id);
+
+  /// Sube selecciones múltiples de fechas al server.
+  Future<String> bulkCheckHabit(int id, List<DateTime> dates);
 }

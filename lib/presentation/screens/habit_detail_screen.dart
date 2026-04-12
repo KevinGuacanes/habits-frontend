@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:percent_indicator/circular_percent_indicator.dart';
 import 'package:confetti/confetti.dart';
+import 'package:table_calendar/table_calendar.dart';
 
 import '../../config/theme.dart';
 import '../../domain/entities/habit.dart';
@@ -36,6 +37,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen>
       final h = ModalRoute.of(context)!.settings.arguments as Habit;
       _habit = h;
       context.read<HabitProvider>().loadStats(h.id);
+      context.read<HabitProvider>().loadHabitHistory(h.id);
     });
   }
 
@@ -49,20 +51,25 @@ class _HabitDetailScreenState extends State<HabitDetailScreen>
   Future<void> _check(Habit h) async {
     if (_checking) return;
     final p = context.read<HabitProvider>();
-    if (p.isCheckedToday(h.id)) return;
+    final isCompleted = h.isDaily ? h.todayProgress >= h.frequencyCount : p.isCheckedToday(h.id);
+    if (isCompleted) return;
 
     setState(() => _checking = true);
     final msg = await p.markHabitDone(h.id);
     if (mounted) {
-      setState(() => _checking = false);
+      final updatedHabit = p.habits.firstWhere((hab) => hab.id == h.id, orElse: () => h);
+      setState(() {
+        _habit = updatedHabit;
+        _checking = false;
+      });
+      final nowCompleted = updatedHabit.isDaily ? updatedHabit.todayProgress >= updatedHabit.frequencyCount : p.isCheckedToday(updatedHabit.id);
       // 🎉 Launch confetti!
-      if (p.isCheckedToday(h.id)) {
+      if (nowCompleted) {
         _confettiCtrl.play();
       }
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(msg ?? 'Hecho'),
-          backgroundColor: p.isCheckedToday(h.id) ? AppTheme.success : null));
-      await p.loadStats(h.id);
+          backgroundColor: nowCompleted ? AppTheme.success : null));
     }
   }
 
@@ -90,6 +97,11 @@ class _HabitDetailScreenState extends State<HabitDetailScreen>
       appBar: AppBar(
         title: Text(h.name),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.calendar_month_rounded, size: 22),
+            tooltip: 'Historial',
+            onPressed: () => _showHistoryBottomSheet(context, h),
+          ),
           if (h.isActive)
             IconButton(
               icon: const Icon(Icons.edit_rounded, size: 22),
@@ -106,9 +118,9 @@ class _HabitDetailScreenState extends State<HabitDetailScreen>
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // ─── STATS PREMIUM ───
-                _anim(0, _buildStatsCard(context, diasActivo)),
+                _anim(0, _buildStatsCard(context, h, diasActivo)),
                 const SizedBox(height: 16),
-
+                
                 // ─── INFO CARD ───
                 _anim(1, Container(
                   padding: const EdgeInsets.all(18),
@@ -148,21 +160,56 @@ class _HabitDetailScreenState extends State<HabitDetailScreen>
                 )),
                 const SizedBox(height: 24),
 
-                // ─── CHECK BUTTON ───
+                // BOTON DE MARCAR CUMPLIMIENTO
                 if (h.isActive)
-                  _anim(2, Consumer<HabitProvider>(
-                      builder: (_, p, _) => CheckButton(
-                          isChecked: p.isCheckedToday(h.id),
-                          isLoading: _checking,
-                          onPressed: () => _check(h)))),
-                if (h.isActive) ...[
-                  const SizedBox(height: 10),
-                  _anim(2, Center(child: Text(
-                    h.isDaily ? 'Puedes marcar una vez al día' : 'Marca en cualquier día de la semana',
-                    style: TextStyle(color: AppTheme.textMut(context), fontSize: 12),
-                    textAlign: TextAlign.center,
-                  ))),
-                ],
+                  Builder(
+                    builder: (context) {
+                      final todayWeekday = DateTime.now().weekday;
+                      final todayWeekdayC = todayWeekday == 7 ? 0 : todayWeekday;
+                      final isDayEnabledForWeekly = !h.isWeekly || h.frequencyDays.split(',').map((e) => int.tryParse(e) ?? 0).contains(todayWeekdayC);
+
+                      if (!isDayEnabledForWeekly) {
+                        return _anim(2, Container(
+                          width: double.infinity, padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                              color: AppTheme.warning.withAlpha(20),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: AppTheme.warning.withAlpha(40))),
+                          child: const Row(children: [
+                            Icon(Icons.event_busy_rounded, color: AppTheme.warning, size: 20),
+                            SizedBox(width: 10),
+                            Expanded(child: Text('Este hábito no está programado para el día de hoy.',
+                                style: TextStyle(color: AppTheme.warning, fontSize: 13))),
+                          ]),
+                        ));
+                      }
+
+                      return Consumer<HabitProvider>(builder: (_, p, _) {
+                        final todayProgress = h.todayProgress;
+                        final isCompleted = h.isDaily ? todayProgress >= h.frequencyCount : p.isCheckedToday(h.id);
+                        String btnLabel = h.isDaily && !isCompleted 
+                            ? 'Registrar (${todayProgress}/${h.frequencyCount})' 
+                            : (isCompleted ? '¡Cumplido hoy!' : 'Marcar como cumplido');
+                        
+                        return Column(
+                          children: [
+                            _anim(2, CheckButton(
+                                isCompleted: isCompleted,
+                                isLoading: _checking,
+                                label: btnLabel,
+                                onPressed: () => _check(h))),
+                            const SizedBox(height: 10),
+                            _anim(2, Center(child: Text(
+                              h.isDaily ? 'Puedes registrar hasta cumplir tu meta diaria' : 'Marca en cualquier día de la semana',
+                              style: TextStyle(color: AppTheme.textMut(context), fontSize: 12),
+                              textAlign: TextAlign.center,
+                            ))),
+                          ]
+                        );
+                      });
+                    }
+                  ),
+                
                 if (!h.isActive)
                   _anim(2, Container(
                     width: double.infinity, padding: const EdgeInsets.all(16),
@@ -177,6 +224,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen>
                           style: TextStyle(color: AppTheme.error, fontSize: 13))),
                     ]),
                   )),
+                const SizedBox(height: 16),
               ],
             ),
           ),
@@ -213,7 +261,7 @@ class _HabitDetailScreenState extends State<HabitDetailScreen>
   //  STATS CARD PREMIUM
   // ═══════════════════════════════════════════
 
-  Widget _buildStatsCard(BuildContext context, int diasActivo) {
+  Widget _buildStatsCard(BuildContext context, Habit h, int diasActivo) {
     return Consumer<HabitProvider>(builder: (_, p, _) {
       final s = p.currentStats;
       final pct = (s?.percentage ?? 0).clamp(0.0, 100.0);
@@ -302,11 +350,9 @@ class _HabitDetailScreenState extends State<HabitDetailScreen>
 
                 // Mini stats
                 Row(children: [
-                  Expanded(child: _StatTile(icon: Icons.check_circle_rounded, value: '$days', label: 'Cumplidos', color: AppTheme.success)),
+                  Expanded(child: _StatTile(icon: Icons.check_circle_rounded, value: h.isDaily ? '${h.todayProgress}/${h.frequencyCount}' : '$days', label: h.isDaily ? 'Cumplidos Hoy' : 'Cumplidos', color: AppTheme.success)),
                   const SizedBox(width: 10),
                   Expanded(child: _StatTile(icon: Icons.calendar_today_rounded, value: '$diasActivo', label: 'Días activo', color: AppTheme.primary)),
-                  const SizedBox(width: 10),
-                  Expanded(child: _StatTile(icon: Icons.cancel_rounded, value: '${diasActivo - days}', label: 'Pendientes', color: AppTheme.error)),
                 ]),
               ]),
       );
@@ -399,12 +445,16 @@ class _HabitDetailScreenState extends State<HabitDetailScreen>
                     );
                     if (!mounted) return;
                     if (ok) {
+                      final currentContext = context;
                       setState(() {
-                        _habit = Habit(id: h.id, name: nameCtrl.text.trim(), description: descCtrl.text.trim(), frequency: freq, startDate: start, isActive: h.isActive);
+                        _habit = Habit(id: h.id, name: nameCtrl.text.trim(), description: descCtrl.text.trim(), frequency: freq, frequencyCount: h.frequencyCount, frequencyDays: h.frequencyDays, todayProgress: h.todayProgress, startDate: start, isActive: h.isActive);
                       });
-                      await context.read<HabitProvider>().loadStats(h.id);
-                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('¡Hábito actualizado! ✏️'), backgroundColor: AppTheme.success));
+                      if (!mounted) return;
+                      await currentContext.read<HabitProvider>().loadStats(h.id);
+                      if (!mounted) return;
+                      ScaffoldMessenger.of(currentContext).showSnackBar(const SnackBar(content: Text('¡Hábito actualizado! ✏️'), backgroundColor: AppTheme.success));
                     } else {
+                      if (!mounted) return;
                       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Error al actualizar'), backgroundColor: AppTheme.error));
                     }
                   },
@@ -418,6 +468,137 @@ class _HabitDetailScreenState extends State<HabitDetailScreen>
         ),
       ),
     );
+  }
+
+  void _showHistoryBottomSheet(BuildContext context, Habit h) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (ctx) => Container(
+        height: MediaQuery.of(ctx).size.height * 0.75,
+        decoration: BoxDecoration(
+          color: Theme.of(ctx).scaffoldBackgroundColor,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: Column(
+          children: [
+            const SizedBox(height: 16),
+            Container(width: 40, height: 4, decoration: BoxDecoration(color: AppTheme.border(context), borderRadius: BorderRadius.circular(2))),
+            const SizedBox(height: 16),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(20),
+                child: _buildHistoryCard(ctx, h),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHistoryCard(BuildContext context, Habit h) {
+    return Consumer<HabitProvider>(builder: (_, p, __) {
+      final now = DateTime.now();
+      final today = DateTime(now.year, now.month, now.day);
+      final start = DateTime(h.startDate.year, h.startDate.month, h.startDate.day);
+      final freqDays = h.isWeekly
+          ? h.frequencyDays.split(',').map((e) => int.tryParse(e) ?? 0).toSet()
+          : <int>{};
+
+      bool isEnabled(DateTime day) {
+        final d = DateTime(day.year, day.month, day.day);
+        if (d.isBefore(start) || d.isAfter(today)) return false;
+        if (h.isWeekly && !freqDays.contains(d.weekday == 7 ? 0 : d.weekday)) return false;
+        return true;
+      }
+
+      return Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppTheme.cardBg(context),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppTheme.border(context)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.history_rounded, size: 20, color: AppTheme.primary),
+                const SizedBox(width: 8),
+                Text('Historial de Cumplimiento', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: AppTheme.textPrimary(context))),
+              ],
+            ),
+            const SizedBox(height: 16),
+            if (p.isLoadingHistory)
+              const Center(child: CircularProgressIndicator())
+            else
+              TableCalendar(
+                focusedDay: today,
+                firstDay: DateTime(today.year - 1),
+                lastDay: today,
+                availableCalendarFormats: const { CalendarFormat.month: 'Mes' },
+                enabledDayPredicate: isEnabled,
+                onDaySelected: (s, f) {
+                  if (isEnabled(s)) p.toggleHistoryDate(s);
+                },
+                calendarBuilders: CalendarBuilders(
+                  defaultBuilder: (ctx, day, _) {
+                    final d = DateTime(day.year, day.month, day.day);
+                    if (!isEnabled(d)) return null;
+
+                    bool isServerCompleted = p.serverCompletedDates.map((cd) => DateTime(cd.year, cd.month, cd.day)).contains(d);
+                    bool isLocallySelected = p.localSelectedDates.map((cd) => DateTime(cd.year, cd.month, cd.day)).contains(d);
+
+                    Color bg = AppTheme.error.withAlpha(30);
+                    Color text = AppTheme.error;
+
+                    if (isServerCompleted) {
+                      bg = AppTheme.primary.withAlpha(40);
+                      text = AppTheme.primary;
+                    } else if (isLocallySelected) {
+                      bg = AppTheme.success;
+                      text = Colors.white;
+                    }
+
+                    return Container(
+                      margin: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(8)),
+                      alignment: Alignment.center,
+                      child: Text('${day.day}', style: TextStyle(color: text, fontWeight: FontWeight.bold)),
+                    );
+                  },
+                ),
+              ),
+            if (p.localSelectedDates.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () async {
+                    final ok = await p.saveHabitHistory(h.id);
+                    if (ok && mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Historial guardado exitosamente'), backgroundColor: AppTheme.success));
+                      
+                      // Also refresh the habit info locally 
+                      final updatedHabit = p.habits.firstWhere((hab) => hab.id == h.id, orElse: () => h);
+                      setState(() {
+                         _habit = updatedHabit;
+                      });
+                    }
+                  },
+                  icon: const Icon(Icons.cloud_upload_rounded),
+                  label: Text('Guardar ${p.localSelectedDates.length} días'),
+                  style: ElevatedButton.styleFrom(backgroundColor: AppTheme.success),
+                ),
+              )
+            ]
+          ],
+        ),
+      );
+    });
   }
 
   Widget _div(BuildContext ctx) => Padding(padding: const EdgeInsets.symmetric(vertical: 12), child: Divider(color: AppTheme.border(ctx), height: 1));

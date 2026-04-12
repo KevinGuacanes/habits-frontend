@@ -7,6 +7,9 @@ class HabitModel extends Habit {
     required super.name,
     required super.description,
     required super.frequency,
+    required super.frequencyCount,
+    required super.frequencyDays,
+    required super.todayProgress,
     required super.startDate,
     required super.isActive,
   });
@@ -18,6 +21,9 @@ class HabitModel extends Habit {
       name: json['name'] as String? ?? '',
       description: json['description'] as String? ?? '',
       frequency: json['frequency'] as String? ?? 'Diario',
+      frequencyCount: json['frequencyCount'] as int? ?? 1,
+      frequencyDays: json['frequencyDays'] as String? ?? '',
+      todayProgress: json['todayProgress'] as int? ?? 0,
       startDate: DateTime.parse(json['startDate'] as String),
       isActive: json['isActive'] as bool? ?? true,
     );
@@ -28,8 +34,10 @@ class HabitModel extends Habit {
   Map<String, dynamic> toJson() {
     return {
       'name': name,
-      'description': description,
+      'description': description.isEmpty ? 'Sin descripción' : description,
       'frequency': frequency,
+      'frequencyCount': frequencyCount,
+      'frequencyDays': frequencyDays,
       'startDate': startDate.toIso8601String(),
     };
   }

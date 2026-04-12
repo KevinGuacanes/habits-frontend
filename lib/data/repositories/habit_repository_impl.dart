@@ -31,12 +31,16 @@ class HabitRepositoryImpl implements HabitRepository {
     required String name,
     required String description,
     required String frequency,
+    required int frequencyCount,
+    required String frequencyDays,
     required DateTime startDate,
-  }) {
+  }) async {
     return remoteDataSource.createHabit({
       'name': name,
       'description': description,
       'frequency': frequency,
+      'frequencyCount': frequencyCount,
+      'frequencyDays': frequencyDays,
       'startDate': startDate.toIso8601String(),
     });
   }
@@ -70,5 +74,15 @@ class HabitRepositoryImpl implements HabitRepository {
   @override
   Future<HabitStats> getHabitStats(int id) {
     return remoteDataSource.getHabitStats(id);
+  }
+
+  @override
+  Future<List<DateTime>> getHabitHistory(int id) {
+    return remoteDataSource.getHabitHistory(id);
+  }
+
+  @override
+  Future<String> bulkCheckHabit(int id, List<DateTime> dates) {
+    return remoteDataSource.bulkCheckHabit(id, dates);
   }
 }

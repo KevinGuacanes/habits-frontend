@@ -57,12 +57,20 @@ class TokenService {
     await _prefs?.setInt('page_size', value);
   }
 
+  // ─── Admin Settings ───
+  static bool get showAdminHabits => _prefs?.getBool('show_admin_habits') ?? false;
+  static Future<void> setAdminHabits(bool value) async {
+    await _prefs?.setBool('show_admin_habits', value);
+  }
+
   /// Cierra sesión.
   static Future<void> clear() async {
     final isDark = isDarkMode;
     final ps = pageSize;
+    final sah = showAdminHabits;
     await _prefs?.clear();
     await setDarkMode(isDark);
     await setPageSize(ps);
+    await setAdminHabits(sah);
   }
 }

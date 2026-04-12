@@ -3,14 +3,16 @@ import '../../config/theme.dart';
 
 /// Botón animado para marcar cumplimiento de un hábito.
 class CheckButton extends StatefulWidget {
-  final bool isChecked;
+  final bool isCompleted;
   final bool isLoading;
+  final String label;
   final VoidCallback onPressed;
 
   const CheckButton({
     super.key,
-    required this.isChecked,
+    required this.isCompleted,
     required this.isLoading,
+    required this.label,
     required this.onPressed,
   });
 
@@ -42,7 +44,7 @@ class _CheckButtonState extends State<CheckButton>
   }
 
   void _handleTap() {
-    if (widget.isChecked || widget.isLoading) return;
+    if (widget.isCompleted || widget.isLoading) return;
     widget.onPressed();
   }
 
@@ -62,17 +64,17 @@ class _CheckButtonState extends State<CheckButton>
           width: double.infinity,
           padding: const EdgeInsets.symmetric(vertical: 18),
           decoration: BoxDecoration(
-            gradient: widget.isChecked
+            gradient: widget.isCompleted
                 ? LinearGradient(colors: [
                     AppTheme.success.withAlpha(40),
                     AppTheme.success.withAlpha(15),
                   ])
                 : const LinearGradient(colors: AppTheme.primaryGradient),
             borderRadius: BorderRadius.circular(16),
-            border: widget.isChecked
+            border: widget.isCompleted
                 ? Border.all(color: AppTheme.success.withAlpha(80))
                 : null,
-            boxShadow: widget.isChecked
+            boxShadow: widget.isCompleted
                 ? null
                 : [
                     BoxShadow(
@@ -95,23 +97,21 @@ class _CheckButtonState extends State<CheckButton>
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
-                      widget.isChecked
+                      widget.isCompleted
                           ? Icons.check_circle_rounded
-                          : Icons.check_rounded,
-                      color: widget.isChecked
+                          : Icons.add_task_rounded,
+                      color: widget.isCompleted
                           ? AppTheme.success
                           : Colors.white,
                       size: 24,
                     ),
                     const SizedBox(width: 10),
                     Text(
-                      widget.isChecked
-                          ? '¡Cumplido hoy!'
-                          : 'Marcar como cumplido',
+                      widget.label,
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
-                        color: widget.isChecked
+                        color: widget.isCompleted
                             ? AppTheme.success
                             : Colors.white,
                       ),

@@ -70,7 +70,16 @@ class HabitCard extends StatelessWidget {
                         Row(children: [
                           _Badge(label: habit.frequency, color: habit.isDaily ? AppTheme.primary : AppTheme.accent),
                           if (!habit.isActive) ...[const SizedBox(width: 6), _Badge(label: 'Inactivo', color: AppTheme.error)],
-                          if (isCheckedToday) ...[const SizedBox(width: 6), _Badge(label: '✓ Hoy', color: AppTheme.success)],
+                          if (habit.isDaily) ...[
+                            const SizedBox(width: 6), 
+                            _Badge(
+                              label: '${habit.todayProgress}/${habit.frequencyCount} Hoy', 
+                              color: habit.todayProgress >= habit.frequencyCount ? AppTheme.success : AppTheme.warning
+                            )
+                          ] else if (habit.isWeekly && isCheckedToday) ...[
+                            const SizedBox(width: 6), 
+                            _Badge(label: '✓ Hoy', color: AppTheme.success)
+                          ],
                         ]),
                       ],
                     ),
@@ -121,7 +130,7 @@ class HabitCard extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text(
-                        stats != null ? '${stats!.daysFulfilled} días cumplidos' : 'Cargando...',
+                        stats != null ? '${stats!.daysFulfilled} interacciones' : 'Cargando...',
                         style: TextStyle(fontSize: 11, color: AppTheme.textMut(context)),
                       ),
                       Icon(Icons.chevron_right_rounded, color: AppTheme.textMut(context), size: 18),
